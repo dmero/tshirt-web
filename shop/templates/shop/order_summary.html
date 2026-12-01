@@ -5,8 +5,8 @@
   <div class="order-lines">
     {% for item in order.items.all %}
     <div class="order-line">
-      {% if item.product.image %}<img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" width="64" height="64">{% else %}<img src="{% static 'images/placeholder.svg' %}" alt="{{ item.product.name }}" width="64" height="64">{% endif %}
-      <div><h3>{{ item.product.name }}</h3><p>Size {{ item.size }} · Qty {{ item.quantity }} · ${{ item.price }} each</p></div><strong>${{ item.get_total_price }}</strong>
+      {% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" width="64" height="64">{% else %}<img src="{% static 'images/placeholder.svg' %}" alt="{{ item.product.name }}" width="64" height="64">{% endif %}
+      <div><h3>{{ item.product.name }}</h3><p>Size {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %} · Qty {{ item.quantity }} · ${{ item.price }} each</p></div><strong>${{ item.get_total_price }}</strong>
     </div>
     {% endfor %}
   </div>

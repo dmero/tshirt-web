@@ -78,6 +78,18 @@ class StoreTests(TestCase):
                 self.assertFalse(self.add(quantity, size).json()['success'])
         self.assertFalse(CartItem.objects.exists())
 
+    def test_printify_colors_and_variant_prices(self):
+        self.product.printify_id = 'design'
+        self.product.stock = 0
+        self.product.variants = {'M': {'Black': {'id': 1, 'price': '20.00'}, 'White': {'id': 2, 'price': '21.00'}}}
+        self.product.save()
+        for color in ('Black', 'White', 'Pink'):
+            response = self.post('/cart/add/', {'product_id': self.product.pk, 'size': 'M', 'color': color, 'quantity': 1})
+            self.assertEqual(response.json()['success'], color != 'Pink')
+        self.assertEqual(CartItem.objects.count(), 2)
+        self.assertEqual(CartItem.objects.first().cart.get_total_price(), Decimal('41.00'))
+        self.assertContains(self.client.get(self.product.get_absolute_url()), 'Choose a size first')
+
     def test_stock_is_aggregated_across_sizes(self):
         self.assertTrue(self.add(3, 'S').json()['success'])
         self.assertFalse(self.add(3, 'M').json()['success'])

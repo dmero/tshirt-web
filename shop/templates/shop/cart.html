@@ -23,8 +23,8 @@
                     <div class="modern-cart-item" data-item-id="{{ item.id }}">
                         <!-- Product Image -->
                         <div class="cart-item-image">
-                            {% if item.product.image %}
-                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                            {% if item.product.image_url %}
+                                <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
                             {% else %}
                                 <img src="{% static 'images/placeholder.svg' %}" alt="{{ item.product.name }}">
                             {% endif %}
@@ -36,10 +36,10 @@
                             <div class="product-meta">
                                 <span class="size-badge">
                                     <i class="fas fa-ruler"></i>
-                                    Size: {{ item.size }}
+                                    Size: {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %}
                                 </span>
                                 <span class="unit-price">
-                                    ${{ item.product.price }} each
+                                    ${{ item.unit_price }} each
                                 </span>
                             </div>
                         </div>

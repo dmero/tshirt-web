@@ -87,7 +87,7 @@
                 <h3>Items Delivered:</h3>
                 {% for item in order.items.all %}
                 <div class="item">
-                    <strong>{{ item.product.name }}</strong> (Size: {{ item.size }})<br>
+                    <strong>{{ item.product.name }}</strong> (Size: {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %})<br>
                     Quantity: {{ item.quantity }}
                 </div>
                 {% endfor %}

@@ -173,7 +173,7 @@
                             <div class="item-details">
                                 <span class="item-name">{{ item.product.name }}</span>
                                 <div class="item-meta">
-                                    <span class="item-size">Size: {{ item.size }}</span>
+                                    <span class="item-size">Size: {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %}</span>
                                     <span class="item-qty">Qty: {{ item.quantity }}</span>
                                 </div>
                             </div>

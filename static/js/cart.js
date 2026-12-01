@@ -386,6 +386,7 @@ function addToCart(event) {
     const data = {
         product_id: formData.get('product_id'),
         size: size,
+        color: formData.get("color") || "",
         quantity: parseInt(quantity)
     };
 

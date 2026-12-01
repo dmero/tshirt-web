@@ -16,7 +16,7 @@ Order Date: {{ order.created_at|date:"F d, Y" }}
 ITEMS DELIVERED
 ===============
 {% for item in order.items.all %}
-- {{ item.product.name }} (Size: {{ item.size }}) - Quantity: {{ item.quantity }}
+- {{ item.product.name }} (Size: {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %}) - Quantity: {{ item.quantity }}
 {% endfor %}
 
 DELIVERED TO

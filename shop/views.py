@@ -82,17 +82,20 @@ def add_to_cart(request):
             quantity = int(data.get('quantity', 1))
 
             product = get_object_or_404(Product, id=product_id, active=True)
+            color = data.get("color", "")
+            if (product.printify_id and color not in product.variants.get(size, {})) or (not product.printify_id and color):
+                return JsonResponse({"success": False, "message": "Choose an available size and color."}, status=400)
             cart = get_cart(request)
 
             Cart.objects.select_for_update().get(pk=cart.pk)
             current = cart.items.filter(product=product).aggregate(n=Sum('quantity'))['n'] or 0
-            if size not in product.get_sizes_list() or quantity < 1 or quantity + current > product.stock:
+            if size not in product.get_sizes_list() or quantity < 1 or quantity + current > product.quantity_limit:
                 return JsonResponse({'success': False, 'message': 'Choose an available size and a quantity within stock.'}, status=400)
             # Check if item already exists in cart
             cart_item, created = CartItem.objects.get_or_create(
                 cart=cart,
                 product=product,
-                size=size,
+                size=size, color=color,
                 defaults={'quantity': quantity}
             )
 
@@ -132,10 +135,10 @@ def get_cart_data(request):
         cart_items.append({
             'id': item.id,
             'product_name': item.product.name,
-            'product_image': item.product.image.url if item.product.image else '',
-            'size': item.size,
+            'product_image': item.product.image_url,
+            'size': ' / '.join(filter(None, [item.size, item.color])),
             'quantity': item.quantity,
-            'price': float(item.product.price),
+            'price': float(item.unit_price),
             'total': float(item.get_total_price()),
         })
 
@@ -159,7 +162,7 @@ def update_cart_item(request):
 
             Cart.objects.select_for_update().get(pk=cart.pk)
             other = cart.items.filter(product=cart_item.product).exclude(pk=cart_item.pk).aggregate(n=Sum('quantity'))['n'] or 0
-            if quantity < 0 or quantity + other > cart_item.product.stock or not cart_item.product.active:
+            if quantity < 0 or quantity + other > cart_item.product.quantity_limit or not cart_item.product.active:
                 return JsonResponse({'success': False, 'message': 'That quantity is not available.'}, status=400)
             if quantity > 0:
                 cart_item.quantity = quantity

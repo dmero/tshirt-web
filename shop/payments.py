@@ -41,7 +41,9 @@ def prepare_order(request, data):
         if not item.product.active or item.size not in item.product.get_sizes_list() or item.quantity < 1:
             raise ValueError('An item is no longer available. Update your bag.')
     for item in items:
-        if totals[item.product_id] > item.product.stock:
+        if item.product.printify_id and item.color not in item.product.variants.get(item.size, {}):
+            raise ValueError("This size and color is no longer available.")
+        if totals[item.product_id] > item.product.quantity_limit:
             raise ValueError('An item exceeds available stock. Update your bag.')
     amount = sum((i.get_total_price() for i in items), Decimal('0'))
     intent = stripe.PaymentIntent.retrieve(intent_id)
@@ -54,7 +56,7 @@ def prepare_order(request, data):
         customer = Customer.objects.create(guest_email=email)
     order = Order.objects.create(customer=customer, guest_email=email if not request.user.is_authenticated else '',
         total_amount=amount, shipping_address=address, payment_intent_id=intent_id, checkout_session_key=session_key)
-    OrderItem.objects.bulk_create([OrderItem(order=order, product=i.product, size=i.size, quantity=i.quantity, price=i.product.price) for i in items])
+    OrderItem.objects.bulk_create([OrderItem(order=order, product=i.product, size=i.size, color=i.color, printify_variant_id=i.product.variants.get(i.size, {}).get(i.color, {}).get("id"), quantity=i.quantity, price=i.unit_price) for i in items])
     return order
 
 
@@ -78,9 +80,11 @@ def complete_order(intent):
     for item in items:
         totals[item.product_id] += item.quantity
     products = {p.pk: p for p in Product.objects.select_for_update().filter(pk__in=totals).order_by('pk')}
-    available = all(products[pk].stock >= qty for pk, qty in totals.items())
+    available = all(products[pk].printify_id or products[pk].stock >= qty for pk, qty in totals.items())
     if available:
         for pk, qty in totals.items():
+            if products[pk].printify_id:
+                continue
             products[pk].stock -= qty
             products[pk].save(update_fields=['stock'])
     else:
@@ -93,7 +97,7 @@ def complete_order(intent):
     cart = Cart.objects.select_for_update().filter(session_key=order.checkout_session_key).first()
     if cart:
         for item in items:
-            line = cart.items.filter(product_id=item.product_id, size=item.size).first()
+            line = cart.items.filter(product_id=item.product_id, size=item.size, color=item.color).first()
             if line:
                 if line.quantity <= item.quantity:
                     line.delete()

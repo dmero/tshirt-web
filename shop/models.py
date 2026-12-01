@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import models
 
 from django.contrib.auth.models import User
@@ -32,6 +33,18 @@ class Product(models.Model):
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
     image = models.ImageField(upload_to='products/')
     stock = models.PositiveIntegerField(default=0)
+    printify_id = models.CharField(max_length=40, unique=True, null=True, blank=True)
+    variants = models.JSONField(default=dict, blank=True)
+    mockup_url = models.URLField(max_length=2000, blank=True)
+
+    @property
+    def image_url(self):
+        return self.image.url if self.image else self.mockup_url
+
+    @property
+    def quantity_limit(self):
+        return 99 if self.printify_id else self.stock
+
     available_sizes = models.CharField(max_length=100, default='S,M,L,XL')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -124,8 +137,10 @@ class Order(models.Model):
         return self.customer.is_guest()
 
 class OrderItem(models.Model):
+    printify_variant_id = models.PositiveIntegerField(null=True, blank=True)
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    color = models.CharField(max_length=80, blank=True, default="")
     size = models.CharField(max_length=10)
     quantity = models.PositiveIntegerField(default=1)
     price = models.DecimalField(max_digits=10, decimal_places=2)
@@ -153,14 +168,21 @@ class Cart(models.Model):
 class CartItem(models.Model):
     cart = models.ForeignKey(Cart, related_name='items', on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    color = models.CharField(max_length=80, blank=True, default="")
     size = models.CharField(max_length=10)
     quantity = models.PositiveIntegerField(default=1)
 
     class Meta:
-        unique_together = ['cart', 'product', 'size']
+        unique_together = ['cart', 'product', 'size', 'color']
 
     def __str__(self):
         return f"{self.quantity}x {self.product.name} ({self.size})"
 
     def get_total_price(self):
-        return self.quantity * self.product.price
+        return self.quantity * self.unit_price
+
+    @property
+    def unit_price(self):
+        if self.product.printify_id:
+            return Decimal(self.product.variants[self.size][self.color]["price"])
+        return self.product.price

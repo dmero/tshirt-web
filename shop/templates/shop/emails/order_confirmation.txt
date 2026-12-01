@@ -13,7 +13,7 @@ Payment Status: {{ order.get_payment_status_display }}
 ITEMS ORDERED
 =============
 {% for item in order.items.all %}
-- {{ item.product.name }} (Size: {{ item.size }})
+- {{ item.product.name }} (Size: {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %})
   Quantity: {{ item.quantity }} × ${{ item.price }} = ${{ item.get_total_price }}
 {% endfor %}
 

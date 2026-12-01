@@ -11,7 +11,7 @@ Carrier updates may take a little time to appear. Check tracking for the latest 
 {% endif %}{% if not tracking_url and not tracking_number %}Tracking details are not available yet. Check your order page for updates.
 {% endif %}
 IN YOUR SHIPMENT
-{% for item in order.items.all %}- {{ item.product.name }} | Size {{ item.size }} | Quantity {{ item.quantity }}
+{% for item in order.items.all %}- {{ item.product.name }} | Size {{ item.size }}{% if item.color %} / {{ item.color }}{% endif %} | Quantity {{ item.quantity }}
 {% endfor %}
 DELIVERING TO
 {{ order.shipping_address }}

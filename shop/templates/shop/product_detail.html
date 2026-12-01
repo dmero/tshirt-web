@@ -23,8 +23,8 @@
             <!-- Product Image -->
             <div class="product-image-section">
                 <div class="product-image-wrapper">
-                    {% if product.image %}
-                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-main-image">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-main-image">
                     {% else %}
                         <img src="{% static 'images/placeholder.svg' %}" alt="{{ product.name }}" class="product-main-image">
                     {% endif %}
@@ -41,7 +41,7 @@
                 <!-- Price Badge -->
                 <div class="product-price-badge">
                     <span class="price-label">Price</span>
-                    <span class="price-amount">${{ product.price }}</span>
+                    <span class="price-amount">{% if product.printify_id %}From {% endif %}${{ product.price }}</span>
                     <span class="price-note">USD</span>
                 </div>
 
@@ -74,6 +74,13 @@
                         <input type="hidden" name="size" id="size" required>
                     </div>
 
+                    {% if product.printify_id %}
+                    <label class="form-label" for="shirt-color">Color</label>
+                    <select class="modern-input" id="shirt-color" name="color" required>
+                        <option value="">Choose a size first</option>
+                    </select>
+                    {{ product.variants|json_script:"shirt-variants" }}
+                    {% endif %}
                     <!-- Quantity Selector -->
                     <div class="form-section">
                         <label class="form-label">
@@ -84,7 +91,7 @@
                             <button type="button" class="product-qty-btn" aria-label="Decrease quantity" onclick="decreaseQuantity()">
                                 <i class="fas fa-minus"></i>
                             </button>
-                            <input type="number" name="quantity" id="quantity" value="1" min="1" max="{{ product.stock }}" readonly>
+                            <input type="number" name="quantity" id="quantity" value="1" min="1" max="{{ product.quantity_limit }}" readonly>
                             <button type="button" class="product-qty-btn" aria-label="Increase quantity" onclick="increaseQuantity()">
                                 <i class="fas fa-plus"></i>
                             </button>
@@ -93,7 +100,7 @@
 
                     <!-- Stock Info -->
                     <div class="stock-indicator">
-                        {% if product.stock > 10 %}
+                        {% if product.printify_id %}Printed to order{% elif product.stock > 10 %}
                             <span class="stock-badge in-stock">
                                 <i class="fas fa-check-circle"></i>
                                 In Stock: {{ product.stock }} items
@@ -112,7 +119,7 @@
                     </div>
 
                     <!-- Add to bag Button -->
-                    <button type="submit" class="modern-add-to-cart-btn" {% if product.stock == 0 %}disabled{% endif %}>
+                    <button type="submit" class="modern-add-to-cart-btn" {% if product.quantity_limit == 0 %}disabled{% endif %}>
                         <i class="fas fa-shopping-cart"></i>
                         Add to bag
                     </button>
@@ -141,6 +148,17 @@ function selectSize(button, size) {
 
     // Set hidden input value
     document.getElementById('size').value = size;
+    const color = document.getElementById('shirt-color');
+    if (color) {
+        const choices = JSON.parse(document.getElementById('shirt-variants').textContent)[size];
+        color.replaceChildren(new Option('Choose a color', ''));
+        for (const [name, variant] of Object.entries(choices)) {
+            color.add(new Option(name + ' · $' + variant.price, name));
+        }
+        const price = document.querySelector('.price-amount');
+        price.textContent = 'From ${{ product.price }}';
+        color.onchange = () => { if (color.value) price.textContent = '$' + choices[color.value].price; };
+    }
 }
 
 // Quantity controls
